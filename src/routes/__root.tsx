@@ -63,6 +63,14 @@ export const Route = createRootRouteWithContext<{
   errorComponent: ErrorPage,
 });
 
+// The first-load entrance waits on client scripts. If JS is disabled or hydration
+// never runs, the page reveals itself at rest.
+const ENTER_GUARD_CSS =
+  "html:not([data-enter]) [data-enter-paused]{animation:none!important;opacity:1!important;visibility:visible!important}html:not([data-enter]) [data-enter-veil]{display:none!important}";
+
+const ENTER_GUARD_JS =
+  'document.documentElement.dataset.enter="pending";setTimeout(function(){if(document.documentElement.dataset.enter==="pending")delete document.documentElement.dataset.enter},2500);';
+
 const styles = stylex.create({
   body: {
     backgroundColor: colors.background,
@@ -79,12 +87,14 @@ function RootDocument({ children }: { children: React.ReactNode }) {
   const pageUrl = `${config.siteUrl}${pathname}`;
 
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <link href={pageUrl} rel="canonical" />
         <meta content={pageUrl} property="og:url" />
         <HeadContent />
         <DevStyleX />
+        <style>{ENTER_GUARD_CSS}</style>
+        <script>{ENTER_GUARD_JS}</script>
       </head>
       <body {...stylex.props(styles.body)}>
         {children}

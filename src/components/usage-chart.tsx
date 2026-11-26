@@ -8,7 +8,7 @@ import { scaleLinear, scaleUtc } from "d3-scale";
 import { curveMonotoneX } from "d3-shape";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { usePageEnter } from "~/components/ui/page";
+import { enterTiming, usePageEnter } from "~/components/ui/page";
 import usage from "~/lib/usage.json";
 import { formatCompact, formatShortDate, toUtcDate } from "~/lib/utils";
 import {
@@ -129,9 +129,6 @@ const styles = stylex.create({
     animationName: { default: draw, [media.reducedMotion]: "none" },
     animationTimingFunction: easings.inOut,
   },
-  after: (delay: number) => ({
-    animationDelay: `${delay}ms`,
-  }),
   // Holds its height while nothing is hovered, so the plot never jumps.
   line: {
     fontVariantNumeric: "tabular-nums",
@@ -232,7 +229,7 @@ function Follow({
 
 function UsageChart() {
   const [hovered, setHovered] = useState<Hovered | null>(null);
-  const delay = usePageEnter();
+  const enter = usePageEnter();
 
   const onFocusChange = useCallback((point: ChartPoint<Row> | null) => {
     setHovered(point === null ? null : { row: point.datum, x: point.x });
@@ -242,10 +239,7 @@ function UsageChart() {
   const chart = useMemo(
     () => (
       <Chart
-        {...stylex.props(
-          styles.chart,
-          delay !== null && [styles.draw, styles.after(delay)]
-        )}
+        {...stylex.props(styles.chart)}
         ariaDescription={`Tokens processed per day from ${first?.label} to ${last?.label}, including idle days.`}
         ariaLabel="Daily Claude Code tokens"
         definition={definition}
@@ -254,7 +248,7 @@ function UsageChart() {
         onFocusChange={onFocusChange}
       />
     ),
-    [delay, onFocusChange]
+    [onFocusChange]
   );
 
   return (
@@ -272,7 +266,13 @@ function UsageChart() {
         </Follow>
       </div>
 
-      {chart}
+      {enter === null ? (
+        chart
+      ) : (
+        <div {...stylex.props(styles.draw)} {...enterTiming(enter)}>
+          {chart}
+        </div>
+      )}
 
       <div aria-hidden="true" {...stylex.props(styles.line, styles.bottom)}>
         <span
