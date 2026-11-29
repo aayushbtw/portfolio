@@ -120,7 +120,10 @@ function ChatInput() {
       !event.shiftKey &&
       !event.nativeEvent.isComposing
     ) {
-      if (value.trim()) {
+      if (
+        value.trim() &&
+        !event.currentTarget.closest('[data-haptic="none"]')
+      ) {
         playClick();
       }
       submit(event);

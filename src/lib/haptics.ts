@@ -130,7 +130,7 @@ export function playClick(): void {
   void resumeAndPlay(current, current.clickId);
 }
 
-function isInteractiveTarget(target: EventTarget | null): boolean {
+function getInteractiveTarget(target: EventTarget | null): Element | null {
   let element: Element | null = null;
 
   if (target instanceof Element) {
@@ -140,26 +140,33 @@ function isInteractiveTarget(target: EventTarget | null): boolean {
   }
 
   if (!element) {
-    return false;
+    return null;
   }
 
   const interactive = element.closest(INTERACTIVE_SELECTOR);
 
-  if (!interactive) {
-    return false;
+  if (
+    !interactive ||
+    interactive.matches(":disabled") ||
+    element.closest('[aria-disabled="true"], [data-haptic="none"]')
+  ) {
+    return null;
   }
 
-  return (
-    !interactive.matches(":disabled") &&
-    !element.closest('[aria-disabled="true"], [data-haptic="none"]')
-  );
+  return interactive;
 }
 
 function onClick(event: MouseEvent) {
+  if (!event.isTrusted || event.defaultPrevented) {
+    return;
+  }
+
+  const interactive = getInteractiveTarget(event.target);
+
   if (
-    !event.isTrusted ||
-    event.defaultPrevented ||
-    !isInteractiveTarget(event.target)
+    !interactive ||
+    (event.type === "auxclick" &&
+      (event.button !== 1 || !interactive.matches("a[href]")))
   ) {
     return;
   }
@@ -169,8 +176,10 @@ function onClick(event: MouseEvent) {
 
 export function installClickHaptics(target: Document = document): () => void {
   target.addEventListener("click", onClick, { capture: true });
+  target.addEventListener("auxclick", onClick, { capture: true });
 
   return () => {
     target.removeEventListener("click", onClick, { capture: true });
+    target.removeEventListener("auxclick", onClick, { capture: true });
   };
 }
