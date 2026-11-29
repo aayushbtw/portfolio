@@ -5,6 +5,8 @@ import { MicrophoneIcon } from "@phosphor-icons/react/Microphone";
 import { PlusIcon } from "@phosphor-icons/react/Plus";
 import { useLayoutEffect, useRef, useState } from "react";
 
+import { playClick } from "~/lib/haptics";
+
 const MAX_TEXT_HEIGHT = 144;
 
 const MOVE = { duration: 300, easing: "cubic-bezier(0.32, 0.72, 0, 1)" };
@@ -118,6 +120,9 @@ function ChatInput() {
       !event.shiftKey &&
       !event.nativeEvent.isComposing
     ) {
+      if (value.trim()) {
+        playClick();
+      }
       submit(event);
     }
   }

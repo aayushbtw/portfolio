@@ -5,15 +5,15 @@ const CLICK_FILTER_Q = 8;
 const CLICK_CENTER_HZ = 4000;
 const CLICK_JITTER = 0.3;
 const BUFFER_POOL_SIZE = 4;
-const INTERACTIVE_SELECTOR = "a[href], button:not(:disabled)";
+const INTERACTIVE_SELECTOR = "a[href], button";
 
 interface ClickEngine {
   activeSource: AudioBufferSourceNode | null;
   buffers: readonly AudioBuffer[];
+  clickId: number;
   ctx: AudioContext;
   filter: BiquadFilterNode;
   nextBuffer: number;
-  resuming: Promise<void> | null;
 }
 
 let engine: ClickEngine | null = null;
@@ -58,10 +58,10 @@ function getEngine(): ClickEngine | null {
     engine = {
       activeSource: null,
       buffers: createClickBuffers(ctx),
+      clickId: 0,
       ctx,
       filter,
       nextBuffer: 0,
-      resuming: null,
     };
 
     return engine;
@@ -71,19 +71,14 @@ function getEngine(): ClickEngine | null {
 }
 
 function startClick(current: ClickEngine) {
-  if (current.activeSource) {
-    try {
-      current.activeSource.stop();
-    } catch {
-      // Already stopped.
-    }
-  }
+  current.activeSource?.stop();
 
   const buffer = current.buffers[current.nextBuffer];
   current.nextBuffer = (current.nextBuffer + 1) % current.buffers.length;
 
   const now = current.ctx.currentTime;
   const centerHz = CLICK_CENTER_HZ * (1 + (Math.random() - 0.5) * CLICK_JITTER);
+  current.filter.frequency.cancelScheduledValues(0);
   current.filter.frequency.setValueAtTime(centerHz, now);
 
   const source = current.ctx.createBufferSource();
@@ -101,17 +96,17 @@ function startClick(current: ClickEngine) {
   current.activeSource = source;
 }
 
-async function resumeAndPlay(current: ClickEngine): Promise<void> {
+async function resumeAndPlay(
+  current: ClickEngine,
+  clickId: number
+): Promise<void> {
   try {
     await current.ctx.resume();
   } catch {
-    // Haptics are decorative, so a refused resume stays silent.
     return;
-  } finally {
-    current.resuming = null;
   }
 
-  if (current.ctx.state === "running") {
+  if (current.clickId === clickId && current.ctx.state === "running") {
     startClick(current);
   }
 }
@@ -123,13 +118,16 @@ export function playClick(): void {
     return;
   }
 
+  current.clickId += 1;
+
   if (current.ctx.state === "running") {
     startClick(current);
 
     return;
   }
 
-  current.resuming ??= resumeAndPlay(current);
+  // A blocked resume can stay pending until a later gesture retries it.
+  void resumeAndPlay(current, current.clickId);
 }
 
 function isInteractiveTarget(target: EventTarget | null): boolean {
@@ -152,13 +150,17 @@ function isInteractiveTarget(target: EventTarget | null): boolean {
   }
 
   return (
-    interactive.getAttribute("aria-disabled") !== "true" &&
-    interactive.closest('[data-haptic="none"]') === null
+    !interactive.matches(":disabled") &&
+    !element.closest('[aria-disabled="true"], [data-haptic="none"]')
   );
 }
 
 function onClick(event: MouseEvent) {
-  if (!event.isTrusted || !isInteractiveTarget(event.target)) {
+  if (
+    !event.isTrusted ||
+    event.defaultPrevented ||
+    !isInteractiveTarget(event.target)
+  ) {
     return;
   }
 
