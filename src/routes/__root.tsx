@@ -13,6 +13,7 @@ import { useEffect } from "react";
 import interLatin from "~/assets/fonts/inter-latin.woff2?url";
 import { Fallback } from "~/components/fallback";
 import { config } from "~/lib/config";
+import { installClickHaptics } from "~/lib/haptics";
 import { colors, fonts, fontSizes, lineHeights } from "~/styles/tokens.stylex";
 
 import appCss from "~/styles/styles.css?url";
@@ -85,6 +86,8 @@ const styles = stylex.create({
 function RootDocument({ children }: { children: React.ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const pageUrl = `${config.siteUrl}${pathname}`;
+
+  useEffect(() => installClickHaptics(), []);
 
   return (
     <html lang="en" suppressHydrationWarning>

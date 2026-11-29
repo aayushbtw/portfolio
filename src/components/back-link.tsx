@@ -3,7 +3,6 @@ import * as stylex from "@stylexjs/stylex";
 import type { LinkProps } from "@tanstack/react-router";
 import { Link, useRouterState } from "@tanstack/react-router";
 
-import { useHaptics } from "~/lib/haptics";
 import { colors, media, radii, space } from "~/styles/tokens.stylex";
 
 const styles = stylex.create({
@@ -57,7 +56,6 @@ function parent(pathname: string) {
 
 function BackLink() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const { trigger } = useHaptics();
 
   const target = parent(pathname);
 
@@ -69,9 +67,6 @@ function BackLink() {
     <Link
       aria-label={`Back to ${target.label}`}
       {...stylex.props(styles.link)}
-      onClick={() => {
-        trigger("click");
-      }}
       to={target.to}
     >
       <ArrowBendUpLeftIcon aria-hidden="true" size={16} weight="light" />

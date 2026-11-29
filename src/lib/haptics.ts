@@ -1,136 +1,185 @@
-import { useCallback, useRef } from "react";
+const CLICK_DURATION_S = 0.004;
+// Time-based decay keeps clicks consistent across 44.1kHz, 48kHz, and 96kHz devices.
+const CLICK_DECAY_S = 25 / 48_000;
+const CLICK_FILTER_Q = 8;
+const CLICK_CENTER_HZ = 4000;
+const CLICK_JITTER = 0.3;
+const BUFFER_POOL_SIZE = 4;
+const INTERACTIVE_SELECTOR = "a[href], button";
 
-interface AudioNodes {
-  clickBuffer: AudioBuffer;
-  clickFilter: BiquadFilterNode;
-  clickGain: GainNode;
-  tickGain: GainNode;
+interface ClickEngine {
+  activeSource: AudioBufferSourceNode | null;
+  buffers: readonly AudioBuffer[];
+  clickId: number;
+  ctx: AudioContext;
+  filter: BiquadFilterNode;
+  nextBuffer: number;
 }
 
-const nodeCache = new WeakMap<AudioContext, AudioNodes>();
+let engine: ClickEngine | null = null;
 
-function getNodes(ctx: AudioContext): AudioNodes {
-  let nodes = nodeCache.get(ctx);
+function createClickBuffers(ctx: AudioContext): readonly AudioBuffer[] {
+  const frameCount = Math.max(1, Math.round(ctx.sampleRate * CLICK_DURATION_S));
+  const decaySamples = ctx.sampleRate * CLICK_DECAY_S;
+  const buffers: AudioBuffer[] = [];
 
-  if (!nodes) {
-    const clickBuffer = ctx.createBuffer(
-      1,
-      ctx.sampleRate * 0.004,
-      ctx.sampleRate
-    );
+  for (let b = 0; b < BUFFER_POOL_SIZE; b += 1) {
+    const buffer = ctx.createBuffer(1, frameCount, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
 
-    const clickFilter = ctx.createBiquadFilter();
-    clickFilter.type = "bandpass";
-    clickFilter.Q.value = 8;
+    for (let i = 0; i < frameCount; i += 1) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / decaySamples);
+    }
 
-    const clickGain = ctx.createGain();
-    clickGain.gain.value = 1;
-    clickFilter.connect(clickGain);
-    clickGain.connect(ctx.destination);
-
-    const tickGain = ctx.createGain();
-    tickGain.connect(ctx.destination);
-
-    nodes = { clickBuffer, clickFilter, clickGain, tickGain };
-    nodeCache.set(ctx, nodes);
+    buffers.push(buffer);
   }
 
-  return nodes;
+  return buffers;
 }
 
-function click(ctx: AudioContext): AudioScheduledSourceNode {
-  const t = ctx.currentTime;
-  const { clickBuffer, clickFilter } = getNodes(ctx);
-
-  const data = clickBuffer.getChannelData(0);
-
-  for (let i = 0; i < data.length; i += 1) {
-    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / 25);
+function getEngine(): ClickEngine | null {
+  if (engine && engine.ctx.state !== "closed") {
+    return engine;
   }
 
-  clickFilter.frequency.value = 4000 * (1 + (Math.random() - 0.5) * 0.3);
+  engine = null;
 
-  const source = ctx.createBufferSource();
-  source.buffer = clickBuffer;
-  source.connect(clickFilter);
+  if (typeof AudioContext === "undefined") {
+    return null;
+  }
+
+  try {
+    const ctx = new AudioContext();
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.Q.value = CLICK_FILTER_Q;
+    filter.connect(ctx.destination);
+
+    engine = {
+      activeSource: null,
+      buffers: createClickBuffers(ctx),
+      clickId: 0,
+      ctx,
+      filter,
+      nextBuffer: 0,
+    };
+
+    return engine;
+  } catch {
+    return null;
+  }
+}
+
+function startClick(current: ClickEngine) {
+  current.activeSource?.stop();
+
+  const buffer = current.buffers[current.nextBuffer];
+  current.nextBuffer = (current.nextBuffer + 1) % current.buffers.length;
+
+  const now = current.ctx.currentTime;
+  const centerHz = CLICK_CENTER_HZ * (1 + (Math.random() - 0.5) * CLICK_JITTER);
+  current.filter.frequency.cancelScheduledValues(0);
+  current.filter.frequency.setValueAtTime(centerHz, now);
+
+  const source = current.ctx.createBufferSource();
+  source.buffer = buffer;
+  source.connect(current.filter);
   source.addEventListener("ended", () => {
     source.disconnect();
+
+    if (current.activeSource === source) {
+      current.activeSource = null;
+    }
   });
-  source.start(t);
+  source.start(now);
 
-  return source;
+  current.activeSource = source;
 }
 
-function tick(ctx: AudioContext): AudioScheduledSourceNode {
-  const t = ctx.currentTime;
-  const { tickGain } = getNodes(ctx);
+async function resumeAndPlay(
+  current: ClickEngine,
+  clickId: number
+): Promise<void> {
+  try {
+    await current.ctx.resume();
+  } catch {
+    return;
+  }
 
-  const osc = ctx.createOscillator();
-  osc.type = "sine";
-  osc.frequency.setValueAtTime(800, t);
-  osc.frequency.exponentialRampToValueAtTime(300, t + 0.015);
-
-  tickGain.gain.cancelScheduledValues(t);
-  tickGain.gain.setValueAtTime(0.35, t);
-  tickGain.gain.exponentialRampToValueAtTime(0.001, t + 0.018);
-
-  osc.connect(tickGain);
-  osc.addEventListener("ended", () => {
-    osc.disconnect();
-  });
-  osc.start(t);
-  osc.stop(t + 0.02);
-
-  return osc;
+  if (current.clickId === clickId && current.ctx.state === "running") {
+    startClick(current);
+  }
 }
 
-const sounds = { click, tick } as const;
+export function playClick(): void {
+  const current = getEngine();
 
-type Sound = keyof typeof sounds;
+  if (!current) {
+    return;
+  }
 
-// Outside the hook: React Compiler can't lower `??=`.
-function contextOf(ref: { current: AudioContext | null }) {
-  ref.current ??= new AudioContext();
+  current.clickId += 1;
 
-  return ref.current;
+  if (current.ctx.state === "running") {
+    startClick(current);
+
+    return;
+  }
+
+  // A blocked resume can stay pending until a later gesture retries it.
+  void resumeAndPlay(current, current.clickId);
 }
 
-export function useHaptics() {
-  const ctx = useRef<AudioContext | null>(null);
-  const activeSource = useRef<AudioScheduledSourceNode | null>(null);
+function getInteractiveTarget(target: EventTarget | null): Element | null {
+  let element: Element | null = null;
 
-  const trigger = useCallback((sound: Sound) => {
-    const audioCtx = contextOf(ctx);
+  if (target instanceof Element) {
+    element = target;
+  } else if (target instanceof Node) {
+    element = target.parentElement;
+  }
 
-    function play() {
-      try {
-        activeSource.current?.stop();
-      } catch {
-        // already stopped
-      }
+  if (!element) {
+    return null;
+  }
 
-      activeSource.current = sounds[sound](audioCtx);
-    }
+  const interactive = element.closest(INTERACTIVE_SELECTOR);
 
-    if (audioCtx.state !== "suspended") {
-      play();
+  if (
+    !interactive ||
+    interactive.matches(":disabled") ||
+    element.closest('[aria-disabled="true"], [data-haptic="none"]')
+  ) {
+    return null;
+  }
 
-      return;
-    }
+  return interactive;
+}
 
-    async function resumeAndPlay() {
-      try {
-        await audioCtx.resume();
-      } catch {
-        // Haptics are decorative: a context the browser refuses to resume stays silent.
-        return;
-      }
+function onClick(event: MouseEvent) {
+  if (!event.isTrusted || event.defaultPrevented) {
+    return;
+  }
 
-      play();
-    }
+  const interactive = getInteractiveTarget(event.target);
 
-    void resumeAndPlay();
-  }, []);
+  if (
+    !interactive ||
+    (event.type === "auxclick" &&
+      (event.button !== 1 || !interactive.matches("a[href]")))
+  ) {
+    return;
+  }
 
-  return { trigger };
+  playClick();
+}
+
+export function installClickHaptics(target: Document = document): () => void {
+  target.addEventListener("click", onClick, { capture: true });
+  target.addEventListener("auxclick", onClick, { capture: true });
+
+  return () => {
+    target.removeEventListener("click", onClick, { capture: true });
+    target.removeEventListener("auxclick", onClick, { capture: true });
+  };
 }
