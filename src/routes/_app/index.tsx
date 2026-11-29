@@ -24,7 +24,6 @@ import {
   usePageEnter,
 } from "~/components/ui/page";
 import { config } from "~/lib/config";
-import { useHaptics } from "~/lib/haptics";
 import { projects } from "~/lib/projects";
 import { seo } from "~/lib/seo";
 import { getExplorations } from "~/server/explorations";
@@ -366,13 +365,8 @@ function Bio({ children }: { children: React.ReactNode }) {
 
 function HomePage() {
   const { explorations, posts } = Route.useLoaderData();
-  const { trigger } = useHaptics();
   const markRef = useRef<SVGSVGElement>(null);
   const { docked, enterReady, veil } = useOpening(markRef);
-
-  function haptic() {
-    trigger("tick");
-  }
 
   return (
     <>
@@ -387,7 +381,6 @@ function HomePage() {
               <IconLink
                 href={`mailto:${config.socials.mail}`}
                 icon={<MailIcon />}
-                onMouseEnter={haptic}
               >
                 Mail
               </IconLink>{" "}
@@ -396,7 +389,6 @@ function HomePage() {
                 external
                 href={`https://www.x.com/${config.socials.twitter}`}
                 icon={<TwitterIcon />}
-                onMouseEnter={haptic}
               >
                 X
               </IconLink>
@@ -405,7 +397,6 @@ function HomePage() {
                 external
                 href={`https://github.com/${config.socials.github}`}
                 icon={<GithubIcon />}
-                onMouseEnter={haptic}
               >
                 Github
               </IconLink>

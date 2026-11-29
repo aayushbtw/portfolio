@@ -6,7 +6,7 @@ import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 
 import { BackLink } from "~/components/back-link";
 import { ProgressiveBlur } from "~/components/ui/progressive-blur";
-import { useHaptics } from "~/lib/haptics";
+import { playClick } from "~/lib/haptics";
 import { layout, media, space } from "~/styles/tokens.stylex";
 
 export const Route = createFileRoute("/_app")({
@@ -24,13 +24,12 @@ const destinations: { key: Hotkey; to: LinkProps["to"] }[] = [
 
 function useHotkeys() {
   const navigate = useNavigate();
-  const { trigger } = useHaptics();
 
   useHotkeySequences(
     destinations.map((destination) => ({
       sequence: ["G", destination.key],
       callback: () => {
-        trigger("click");
+        playClick();
         void navigate({ to: destination.to });
       },
     }))

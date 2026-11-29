@@ -6,7 +6,6 @@ import * as stylex from "@stylexjs/stylex";
 import type { StyleXStyles } from "@stylexjs/stylex";
 import { useEffect, useRef, useState } from "react";
 
-import { useHaptics } from "~/lib/haptics";
 import { highlighter, SHELL_LANG } from "~/lib/highlight";
 import {
   colors,
@@ -135,7 +134,6 @@ function Install({
 function InstallCommand({ command }: { command: string }) {
   const [copied, setCopied] = useState(false);
   const timeout = useRef<ReturnType<typeof setTimeout>>(null);
-  const { trigger } = useHaptics();
 
   useEffect(
     () => () => {
@@ -146,7 +144,6 @@ function InstallCommand({ command }: { command: string }) {
 
   async function copy() {
     await navigator.clipboard.writeText(command);
-    trigger("click");
     setCopied(true);
     clearTimeout(timeout.current ?? undefined);
     timeout.current = setTimeout(() => {
