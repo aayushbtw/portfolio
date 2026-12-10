@@ -16,8 +16,8 @@ minimumReleaseAgeExclude:
   - "@tanstack/start-plugin-core@1.171.53"
   - "@tanstack/start-server-core@1.169.43"
 catalog:
-  vite: npm:@voidzero-dev/vite-plus-core@8.3.8000
-  vite-plus: 1.7.0
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
+  vite-plus: 1.10.0
 overrides:
   vite@*: "catalog:"
   sharp@<0.35.5: ^0.35.5
