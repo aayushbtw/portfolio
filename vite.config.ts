@@ -29,9 +29,9 @@ export default defineConfig({
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
     options: { typeAware: true, typeCheck: true },
     rules: {
-      // Hoisting lets a route's `component:` sit above the component it names.
+      // Hoisting lets a route's `component:` sit above the component it names, and a component read `Route` declared below it.
       "func-style": ["error", "declaration", { allowArrowFunctions: true }],
-      "no-use-before-define": ["error", { functions: false }],
+      "no-use-before-define": ["error", { functions: false, variables: false }],
       "react/function-component-definition": [
         "error",
         { namedComponents: "function-declaration" },
