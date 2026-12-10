@@ -123,6 +123,7 @@ const styles = stylex.create({
 
 function NowPlaying({ style }: { style?: StyleXStyles }) {
   const { data: live } = useLive();
+
   const track =
     live?.nowPlaying.isPlaying === true ? live.nowPlaying.track : null;
 

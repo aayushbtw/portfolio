@@ -91,6 +91,7 @@ function waitForDocumentReady(
 ): (() => void) | undefined {
   if (document.documentElement.dataset.enter === undefined) {
     onReady("skipped");
+
     return undefined;
   }
 
@@ -277,6 +278,7 @@ function Page({
   const documentStatus = useDocumentReady(
     initial.kind === "holding" && enterReady === undefined
   );
+
   const status = enterReady ?? documentStatus;
 
   const phase = resolveEnterPhase(initial, status);
@@ -447,4 +449,5 @@ export {
   useDocumentReady,
   usePageEnter,
 };
+
 export type { DocumentReady, EnterState };

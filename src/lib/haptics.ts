@@ -1,4 +1,5 @@
 const CLICK_DURATION_S = 0.004;
+
 // Time-based decay keeps clicks consistent across 44.1kHz, 48kHz, and 96kHz devices.
 const CLICK_DECAY_S = 25 / 48_000;
 const CLICK_FILTER_Q = 8;

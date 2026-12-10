@@ -195,6 +195,7 @@ function playOpening({
 }): (() => void) | undefined {
   if (document.documentElement.dataset.enter === undefined) {
     onOpening("skipped");
+
     return undefined;
   }
 
@@ -217,6 +218,7 @@ function playOpening({
       easing: easings.out,
       fill: "forwards",
     });
+
     fadeOut.addEventListener("finish", () => {
       onOpening("settled");
     });
@@ -245,6 +247,7 @@ function playOpening({
       fill: "forwards",
     }
   );
+
   const lift = backdrop.animate([{ opacity: 1 }, { opacity: 0 }], {
     delay: hold + VEIL_FADE_DELAY_MS,
     duration: VEIL_FADE_MS,
@@ -306,10 +309,13 @@ function useOpening(markRef: React.RefObject<SVGSVGElement | null>) {
   const veilRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<SVGSVGElement>(null);
+
   const [opening, setOpening] = useState<Opening>(() =>
     hasEntered() ? "settled" : "veiled"
   );
+
   const ready = useDocumentReady(opening === "veiled");
+
   const state: Opening =
     opening === "veiled" && ready === "skipped" ? "skipped" : opening;
 

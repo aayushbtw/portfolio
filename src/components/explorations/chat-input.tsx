@@ -126,6 +126,7 @@ function ChatInput() {
       ) {
         playClick();
       }
+
       submit(event);
     }
   }

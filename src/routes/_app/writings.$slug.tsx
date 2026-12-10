@@ -28,11 +28,14 @@ export const Route = createFileRoute("/_app/writings/$slug")({
       case "series": {
         return seriesHead(loaderData.series);
       }
+
       case "post": {
         return postHead(loaderData.post);
       }
+
       default: {
         const _exhaustive: never = loaderData;
+
         return _exhaustive;
       }
     }
@@ -91,11 +94,14 @@ function WritingRoute() {
     case "series": {
       return <SeriesPage series={writing.series} />;
     }
+
     case "post": {
       return <WritingPage post={writing.post} />;
     }
+
     default: {
       const _exhaustive: never = writing;
+
       return _exhaustive;
     }
   }
