@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
-import { useHotkeySequences } from "@tanstack/react-hotkeys";
-import type { Hotkey } from "@tanstack/react-hotkeys";
+import { useHotkeys } from "@tanstack/react-hotkeys";
+import type { HotkeyChord } from "@tanstack/react-hotkeys";
 import type { LinkProps } from "@tanstack/react-router";
 import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 
@@ -13,7 +13,7 @@ export const Route = createFileRoute("/_app")({
   component: AppLayout,
 });
 
-const destinations: { key: Hotkey; to: LinkProps["to"] }[] = [
+const destinations: { key: HotkeyChord; to: LinkProps["to"] }[] = [
   { key: "H", to: "/" },
   { key: "W", to: "/writings" },
   { key: "S", to: "/skills" },
@@ -22,12 +22,12 @@ const destinations: { key: Hotkey; to: LinkProps["to"] }[] = [
   { key: "U", to: "/usage" },
 ];
 
-function useHotkeys() {
+function useDestinationHotkeys() {
   const navigate = useNavigate();
 
-  useHotkeySequences(
+  useHotkeys(
     destinations.map((destination) => ({
-      sequence: ["G", destination.key],
+      hotkey: ["G", destination.key],
       callback: () => {
         playClick();
         void navigate({ to: destination.to });
@@ -70,7 +70,7 @@ const styles = stylex.create({
 });
 
 function AppLayout() {
-  useHotkeys();
+  useDestinationHotkeys();
 
   return (
     <>
