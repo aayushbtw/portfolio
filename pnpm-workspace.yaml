@@ -5,25 +5,14 @@ allowBuilds:
   sharp: true
   workerd: true
 minimumReleaseAgeExclude:
-  - cf@1.0.0
-  - "@cloudflare/config@1.0.0 || 1.1.0"
-  - "@cloudflare/runtime-types@1.0.1 || 1.0.2"
-  - "@cloudflare/build-output-utils@1.0.0 || 1.0.1"
-  - miniflare@5.20261207.1 || 5.20261208.0
-  - "@cloudflare/vite-plugin@2.0.2"
-  - workerd@1.20261208.1
   - tomekit
-  - "@cloudflare/workerd-darwin-64@1.20261208.1"
-  - "@cloudflare/workerd-darwin-arm64@1.20261208.1"
-  - "@cloudflare/workerd-linux-64@1.20261208.1"
-  - "@cloudflare/workerd-linux-arm64@1.20261208.1"
-  - "@cloudflare/workerd-windows-64@1.20261208.1"
-  - "@cloudflare/workers-types@5.20261208.1"
+  - ultracite@8.4.0
 catalog:
-  vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
-  vite-plus: 1.10.0
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
+  vite-plus: 1.11.1
 overrides:
   vite@*: "catalog:"
+  tsrs: 7.1.0
   sharp@<0.35.5: ^0.35.5
   undici@<7.30.1: ^7.30.2
   zod@<4.6.6: ^4.6.7
